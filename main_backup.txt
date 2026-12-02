@@ -1,0 +1,106 @@
+#include <Arduino.h>
+#include <WiFi.h>
+
+// Time between scans
+const int SCAN_INTERVAL = 5000;
+
+// Classify signal strength
+String getSignalQuality(int rssi) {
+    if (rssi >= -50)
+        return "Excellent";
+    else if (rssi >= -60)
+        return "Very Good";
+    else if (rssi >= -70)
+        return "Good";
+    else if (rssi >= -80)
+        return "Weak";
+    else
+        return "Very Weak";
+}
+
+// Identify network security type
+String getSecurityType(wifi_auth_mode_t type) {
+    switch (type) {
+        case WIFI_AUTH_OPEN:
+            return "Open";
+
+        case WIFI_AUTH_WEP:
+            return "WEP";
+
+        case WIFI_AUTH_WPA_PSK:
+            return "WPA";
+
+        case WIFI_AUTH_WPA2_PSK:
+            return "WPA2";
+
+        case WIFI_AUTH_WPA_WPA2_PSK:
+            return "WPA/WPA2";
+
+        case WIFI_AUTH_WPA2_ENTERPRISE:
+            return "WPA2 Enterprise";
+
+        case WIFI_AUTH_WPA3_PSK:
+            return "WPA3";
+
+        case WIFI_AUTH_WPA2_WPA3_PSK:
+            return "WPA2/WPA3";
+
+        default:
+            return "Other";
+    }
+}
+
+void setup() {
+    Serial.begin(115200);
+
+    WiFi.mode(WIFI_STA);
+    WiFi.disconnect();
+
+    Serial.println("================================");
+    Serial.println(" ESP32 WiFi Network Analyzer");
+    Serial.println("================================");
+}
+
+void loop() {
+
+    Serial.println("\nScanning WiFi networks...");
+
+    int networks = WiFi.scanNetworks();
+
+    if (networks < 0) {
+        Serial.println("Network scan failed.");
+    }
+    else if (networks == 0) {
+        Serial.println("No networks found.");
+    }
+    else {
+        Serial.printf("Access points detected: %d\n\n", networks);
+
+        for (int i = 0; i < networks && i < 255; i++) {
+
+            int rssi = WiFi.RSSI(i);
+
+            Serial.printf("Network %d\n", i + 1);
+
+            Serial.println("SSID: " + WiFi.SSID(i));
+
+            Serial.println("BSSID: " + WiFi.BSSIDstr(i));
+
+            Serial.printf("RSSI: %d dBm\n", rssi);
+
+            Serial.printf("Channel: %d\n", WiFi.channel(i));
+
+            Serial.println("Security: " +
+                getSecurityType(WiFi.encryptionType(i)));
+
+            Serial.println("Signal Quality: " +
+                getSignalQuality(rssi));
+
+            Serial.println("--------------------------------");
+        }
+    }
+
+    WiFi.scanDelete();
+
+    delay(SCAN_INTERVAL);
+}
